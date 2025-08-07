@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bébimókus Elsősegély Teszt</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+            color: #1e293b;
+        }
+        .quiz-card {
+            background-color: white;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease-in-out;
+        }
+        .btn {
+            transition: all 0.2s ease-in-out;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            padding: 0.75rem 1.5rem;
+            cursor: pointer;
+        }
+        .btn-primary {
+            background-color: #4f46e5;
+            color: white;
+        }
+        .btn-primary:hover {
+            background-color: #4338ca;
+        }
+        .btn-secondary {
+            background-color: #e2e8f0;
+            color: #334155;
+        }
+        .btn-secondary:hover {
+            background-color: #cbd5e1;
+        }
+        .option-btn {
+            border: 2px solid #e2e8f0;
+            background-color: white;
+            color: #334155;
+            text-align: left;
+            justify-content: flex-start;
+        }
+        .option-btn:hover:not(:disabled) {
+            border-color: #4f46e5;
+            background-color: #eef2ff;
+        }
+        .option-btn.correct {
+            background-color: #dcfce7;
+            border-color: #22c55e;
+            color: #166534;
+        }
+        .option-btn.incorrect {
+            background-color: #fee2e2;
+            border-color: #ef4444;
+            color: #991b1b;
+        }
+        .option-btn:disabled {
+            cursor: not-allowed;
+        }
+        #progress-bar-inner {
+            transition: width 0.5s ease-in-out;
+        }
+        .hidden {
+            display: none;
+        }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.5rem 1rem;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            background-color: #eef2ff;
+            color: #4338ca;
+            border: 2px solid #c7d2fe;
+        }
+        .explanation-box {
+            background-color: #f8fafc;
+            border-left: 4px solid #4f46e5;
+            padding: 1rem;
+            margin-top: 1rem;
+            border-radius: 0.5rem;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div id="app-container" class="w-full max-w-2xl mx-auto">
+
+        <!-- Home View -->
+        <div id="home-view" class="quiz-card p-6 md:p-8 text-center">
+            <h1 class="text-3xl md:text-4xl font-bold text-slate-800 mb-2">Bébimókus Elsősegély Teszt😍🐿️</h1>
+            <p class="text-slate-500 mb-6">Válassz egy témakört vagy vágj bele a teljes tesztbe!</p>
+
+            <div id="stats-container" class="flex justify-center gap-4 mb-6 text-slate-600">
+                <div class="bg-slate-100 p-3 rounded-xl"><strong>Pontszám:</strong> <span id="total-score">0</span></div>
+                <div class="bg-slate-100 p-3 rounded-xl"><strong>Szint:</strong> <span id="user-level">1</span></div>
+            </div>
+
+            <div id="badges-container" class="mb-6">
+                <h3 class="text-lg font-bold mb-2 text-slate-700">Jelvényeid</h3>
+                <div id="badges-list" class="flex flex-wrap justify-center gap-2">
+                    <p class="text-slate-400">Még nincsenek jelvényeid. Teljesíts teszteket a megszerzésükhöz!</p>
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-4">
+                <button id="start-full-quiz-btn" class="btn btn-primary w-full text-lg">Gyakorlás az elejétől</button>
+                <button id="practice-wrong-btn" class="btn btn-secondary w-full text-lg hidden">Rossz válaszok gyakorlása</button>
+            </div>
+
+            <h2 class="text-xl font-bold mt-8 mb-4 text-slate-700">Gyakorlás Jelenetenként</h2>
+            <div id="scene-buttons-container" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <!-- Scene buttons will be inserted here by JS -->
+            </div>
+        </div>
+
+        <!-- Quiz View -->
+        <div id="quiz-view" class="hidden">
+            <div class="flex justify-between items-center mb-4">
+                 <div class="relative">
+                    <select id="scene-selector" class="bg-white border-2 border-slate-300 rounded-lg p-2 font-semibold text-slate-600 appearance-none pr-8">
+                        <!-- Options will be inserted here -->
+                    </select>
+                    <svg class="w-5 h-5 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>
+                </div>
+                <div class="flex items-center gap-2 text-lg font-bold text-orange-500">
+                    <span id="streak-icon">🔥</span>
+                    <span id="streak-counter">0</span>
+                </div>
+            </div>
+
+            <div class="quiz-card p-6 md:p-8">
+                <div id="progress-bar-container" class="w-full bg-slate-200 rounded-full h-2.5 mb-4">
+                    <div id="progress-bar-inner" class="bg-indigo-600 h-2.5 rounded-full" style="width: 0%"></div>
+                </div>
+                <p id="question-counter" class="text-sm text-slate-500 mb-2"></p>
+                <p id="scene-text" class="text-lg font-semibold text-slate-600 bg-slate-100 p-4 rounded-xl mb-6"></p>
+                <h2 id="question-text" class="text-2xl font-bold text-slate-800 mb-6"></h2>
+                <div id="options-container" class="flex flex-col gap-3">
+                    <!-- Option buttons will be inserted here -->
+                </div>
+
+                <div id="feedback-container" class="mt-6 text-center">
+                    <p id="feedback-text" class="text-xl font-bold"></p>
+                    <button id="explanation-btn" class="hidden btn btn-secondary mt-2 text-sm">💡 Miért?</button>
+                    <div id="explanation-text" class="hidden explanation-box text-left"></div>
+                </div>
+
+                <div id="navigation-container" class="flex justify-between mt-8">
+                    <button id="prev-btn" class="btn btn-secondary">Előző</button>
+                    <button id="next-btn" class="btn btn-primary">Következő</button>
+                    <button id="results-btn" class="hidden btn btn-primary">Eredmények megtekintése</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results View -->
+        <div id="results-view" class="hidden quiz-card p-6 md:p-8">
+            <h2 class="text-3xl font-bold text-center text-slate-800 mb-2">Eredmények</h2>
+            <p class="text-center text-lg text-slate-600 mb-4" id="final-score"></p>
+            <p class="text-center text-xl font-bold text-indigo-600 mb-8">Ügyes voltál Bébimókus!❤️</p>
+
+            <div id="wrong-answers-container">
+                <h3 class="text-2xl font-bold text-slate-700 mb-4">Elrontott kérdések</h3>
+                <div id="wrong-answers-list" class="space-y-6">
+                    <!-- Wrong answers will be listed here -->
+                </div>
+            </div>
+
+            <div class="text-center mt-8">
+                <button id="back-to-home-btn" class="btn btn-primary">Vissza a főmenübe</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- DATA STRUCTURE ---
+        const quizData = [
+            {
+                scene: "Egy mezőn dolgozó személy kaszával vágta meg nyakát, abból élénkpiros, spriccelő vér ürül.",
+                questions: [
+                    { question: "Melyik a legfontosabb biztonsági tényező?", options: ["áramtalanítás", "napsütés elleni védelem", "gumikesztyű", "vészvillogó"], correct: 2, explanation: "A segélynyújtó saját biztonsága mindig az első. A gumikesztyű véd a vérrel terjedő fertőzésektől." },
+                    { question: "Hogyan csillapítaná a vérzést?", options: ["szorítókötést alkalmaznék", "elnyomnám mindkét nyaki ütőeret", "direkt nyomást alkalmaznék a sebre", "sokkfektetésbe fektetném"], correct: 2, explanation: "Az artériás, spriccelő vérzésnél a direkt, erős nyomás a leghatékonyabb, mert ez lassítja a leggyorsabban a kritikus vérvesztést." },
+                    { question: "Érdemes-e lefektetni a sérültet?", options: ["igen", "nem"], correct: 0, explanation: "Igen, a lefektetés segít megelőzni az ájulást és stabilizálja a sérült állapotát a nagy vérvesztés miatt." },
+                    { question: "Ha igen, milyen pozícióba?", options: ["nem érdemes lefektetni", "sokkfektetés", "stabil oldalfektetés", "félülő testhelyzet"], correct: 1, explanation: "Sokkfektetésbe (hanyatt fekve, felemelt lábakkal), hogy a vér a létfontosságú szervek (agy, szív) felé áramoljon." },
+                    { question: "Mire utalhatnak az alábbi tünetek? A bajbajutott sápadt, verejtékezik, szédül.", options: ["kivérzéses sokk", "fejsérülés", "napszúrás", "agyrázkódás"], correct: 0, explanation: "Ezek a tünetek a nagy mennyiségű vérvesztés miatti kivérzéses sokk klasszikus jelei." }
+                ]
+            },
+            {
+                scene: "Gépkocsi fának ütközött, a kormányra borult vezető mozdulatlan, fején kisebb vérzés.",
+                questions: [
+                    { question: "Melyik NEM tartozik a helyszínbiztosításhoz?", options: ["láthatósági mellény", "elakadásjelző háromszög", "vészvillogó", "sziréna"], correct: 3, explanation: "A sziréna a mentő-, rendőr- vagy tűzoltóautó jelzőberendezése, nem a helyszínbiztosítás eszköze egy laikus számára." },
+                    { question: "Indokolt-e légzésvizsgálat?", options: ["igen, mert nem tudjuk, hogy halott vagy eszméletlen", "nem, az ellátás szempontjából mindegy"], correct: 0, explanation: "A légzésvizsgálat alapvető fontosságú annak megállapítására, hogy a sérült eszméletlen-e, és szükség van-e újraélesztésre." },
+                    { question: "Szükséges-e kiemelni az autóból?", options: ["igen, minél előbb", "nem, csak vészhelyzetben emeljük ki"], correct: 1, explanation: "A sérültet csak közvetlen életveszély (pl. tűz, robbanásveszély) esetén emeljük ki, mert a mozgatás súlyosbíthatja a rejtett (pl. gerinc) sérüléseket." },
+                    { question: "Melyik NEM tartozik az ellátáshoz? A sérült légzése kielégítő.", options: ["kiemelve stabil oldalfekvésbe helyezzük", "folyamatosan figyeljük légzését", "mielőbb mentőt hívunk", "a vérzést direkt nyomással csökkentjük"], correct: 0, explanation: "Ha a sérült az autóban van és nincs közvetlen veszély, nem emeljük ki, így stabil oldalfekvésbe sem helyezzük, mert a mozgatás gerincsérülést okozhat." }
+                ]
+            },
+            {
+                scene: "A jeges úton elcsúszott sérült egyik felkarja duzzadt, deformált. Mellkasa belégzéskor fáj.",
+                questions: [
+                    { question: "Mi a karsérülés ellátásának első lépése?", options: ["megkérjük, hogy óvatosan hajlítsa be, másik kezével támassza meg", "mozgatásra bíztatjuk, hogy csökkenjen a duzzanat", "mielőbb jegelni kezdjük", "fáslival rögzítjük"], correct: 0, explanation: "A sérült által felvett kényszertartás a legkevésbé fájdalmas pozíció, ezt kell támogatni a rögzítésig a további károsodás elkerülése érdekében." },
+                    { question: "Milyen eszköz szükséges a karsérülés ellátásához?", options: ["fásli", "rugalmas pólya", "mullpólya", "háromszögletű kendő"], correct: 3, explanation: "A háromszögletű kendő a legalkalmasabb eszköz a felkar rögzítésére, mert egyszerűen lehet vele a kart a törzshöz fixálni." },
+                    { question: "Mire utal a belégzésre fokozódó szúró, mellkasi fájdalom?", options: ["infarktus", "légmell", "bordatörés", "mellkasi zúzódás"], correct: 2, explanation: "A szúró, légvételre erősödő fájdalom a bordatörés tipikus jele, mivel a törött bordavégek mozognak és irritálják a csonthártyát." },
+                    { question: "Melyik lesz feltehetően a legkedvezőbb testhelyzet?", options: ["stabil oldalfekvés", "sokkfektetés", "félülő testhelyzet", "enyhén emelt felsőtest"], correct: 2, explanation: "Félülő testhelyzetben a rekeszizom lejjebb száll, így a tüdő könnyebben tágul, ami megkönnyíti a légzést bordatörés esetén." }
+                ]
+            },
+            {
+                scene: "Kerékpárral esett sérült fejfájásra és szédülésre panaszkodik.",
+                questions: [
+                    { question: "Mire gyanakszik?", options: ["egyértelmű koponyatörés", "feltehetően agyrázkódás", "napszúrás"], correct: 1, explanation: "A fejfájás, szédülés és az esést követő emlékezetkiesés az agyrázkódás klasszikus tünetei." },
+                    { question: "Melyik NEM általános tünete az előző kórképnek?", options: ["hányinger", "fejfájás", "hőemelkedés", "emlékezetkiesés"], correct: 2, explanation: "Az agyrázkódást általában nem kíséri láz vagy hőemelkedés. Ha mégis, az fertőzésre vagy más szövődményre utalhat." },
+                    { question: "Szükséges-e további sérüléseket keresni?", options: ["igen", "nem"], correct: 0, explanation: "Egy esés során több sérülés is keletkezhet, ezért mindig alaposan meg kell vizsgálni a beteget, még ha a fejsérülés a leglátványosabb is." },
+                    { question: "Melyik testhelyzet a legkedvezőbb?", options: ["stabil oldalfekvés", "sokkfektetés", "félülő testhelyzet", "enyhén emelt felsőtest"], correct: 3, explanation: "Enyhén megemelt felsőtesttel történő fektetés segít csökkenteni a koponyaűri nyomást, ami agyrázkódás gyanúja esetén fontos." }
+                ]
+            },
+            {
+                scene: "Személyautó kerékpárost gázolt, a sérült a hátán fekszik. A helyszín biztonságos.",
+                questions: [
+                    { question: "Miért szükséges minél előbb megfogni a sérült fejét?", options: ["az agyrázkódás miatt", "előfordulhat, hogy gerincsérülést szenvedett", "ezzel nyugtatjuk", "így vizsgáljuk a koponyatörést"], correct: 1, explanation: "Nagy erejű baleseteknél mindig fel kell tételezni a gerincsérülés lehetőségét. A fej rögzítése megakadályozza a nyaki gerinc elmozdulását." },
+                    { question: "Melyik NEM általános tünete a gerincsérülésnek?", options: ["mozgásra erősödő csípőfájdalom", "végtagok zsibbadása", "vizelési inger", "alsó végtag érzéketlensége"], correct: 0, explanation: "A csípőfájdalom inkább medencesérülésre utal. A gerincsérülés tünetei idegrendszeri jellegűek: zsibbadás, érzéketlenség, bénulás." },
+                    { question: "Melyik NEM tartozik az ellátás lépései közé? A betegvizsgálat során kiderül, hogy egyik bokája duzzadt, fájdalmas.", options: ["nyomókötés", "rögzítés", "hideg vizes borogatás", "kétoldalról megtámasztás"], correct: 0, explanation: "Nyomókötést erős vérzés csillapítására használunk. Ficam vagy törés gyanúja esetén rögzítés, hűtés és polcolás a teendő, nem a nyomás." },
+                    { question: "Indokolt-e kiemelni az autóból?", options: ["lehetőség szerint nem", "igen, mielőbb"], correct: 0, explanation: "A kérdés a jelenet kontextusára utal (gázolt kerékpáros a földön fekszik), de általános szabályként a sérültet nem mozgatjuk feleslegesen gerincsérülés gyanúja miatt." },
+                    { question: "Mely tünetek társulhatnak a medencesérüléshez?", options: ["felső végtag zsibbadása", "kivérzéses sokk tünetei", "társuló görcsroham", "hidegrázás"], correct: 1, explanation: "A medencecsont törése jelentős belső vérzéssel járhat, ami gyorsan kivérzéses sokkhoz vezethet." },
+                    { question: "Melyik NEM indokolt?", options: ["az előző tünetek keresése", "további sérülések keresése", "kihűlés elleni védelem", "sokkfektetés"], correct: 3, explanation: "Gerinc- vagy medencesérülés gyanúja esetén a sokkfektetés (lábak felemelése) tilos, mert elmozdíthatja a törött csontokat és további károkat okozhat." }
+                ]
+            },
+            {
+                scene: "A sérült autószerelés közben csuklóját vágta meg, lüktető vérzés észlelhető.",
+                questions: [
+                    { question: "Melyik NEM alkalmas vérzéscsillapításra?", options: ["a sebre direkt nyomást alkalmazunk", "a sebre vizet folyatunk", "a sérült végtagot szív fölé emeljük", "nyomókötést készítünk"], correct: 1, explanation: "A sebre vizet folyatni tilos, mert kimossa a képződő véralvadékot, nehezíti a véralvadást és fertőzésveszélyt jelent." },
+                    { question: "Mi a teendő, ha a kötés átvérzett?", options: ["lecseréljük azt", "újabbat készítünk az előzőleg felhelyezett kötésre"], correct: 1, explanation: "Az átvérzett kötést soha nem vesszük le, mert felszakítanánk a sebet. Helyette egy újabb réteget helyezünk rá, tovább növelve a nyomást." },
+                    { question: "Mire utalhat? A sérült szédülésre, gyengeségre panaszkodik. Bőre sápadt, verejtékes.", options: ["agyrázkódás", "kivérzéses sokk", "nyaki gerinc sérülése"], correct: 1, explanation: "A sápadt, verejtékes bőr, szédülés és gyengeség a jelentős vérveszteség okozta kivérzéses sokk egyértelmű jelei." }
+                ]
+            },
+            {
+                scene: "Felnőtt utasa félrenyelt, láthatóan nem kap levegőt.",
+                questions: [
+                    { question: "Mit tanácsolna elsőként?", options: ["ujjaival nyúljon szájába", "próbáljon köhögni", "kezdje el ütögetni mellkasát"], correct: 1, explanation: "Amíg a beteg tud köhögni, a köhögés a leghatékonyabb módja az idegentest eltávolításának. Bátorítani kell erre." },
+                    { question: "Hogyan segítene? Megállt, kiszállt az autóból.", options: ["lapockái közé ütnék határozottan", "ujjammal próbálnám kipiszkálni a falatot", "befújást végeznék"], correct: 0, explanation: "Ha a köhögés nem hatékony vagy megszűnik, az első beavatkozás 5 határozott ütés a lapockák közé." },
+                    { question: "Maximum hány alkalommal ismételhető az előbbi eljárás?", options: ["1", "3", "5", "7"], correct: 2, explanation: "A protokoll szerint 5 háti ütést kell végezni, mielőtt más módszerrel (hasi prés) próbálkoznánk." },
+                    { question: "Mit tenne? Az előző beavatkozás eredménytelen volt.", options: ["mentőt hívnék", "hasi prést alkalmaznék", "folytatnám a beavatkozást"], correct: 1, explanation: "Ha az 5 háti ütés sikertelen, 5 hasi prés (Heimlich-manőver) következik. A két módszert felváltva kell alkalmazni." },
+                    { question: "Hol alkalmazható a hasi prés?", options: ["a köldök vonalában", "a köldök és a szegycsont közötti terület felénél", "közvetlenül a szegycsont alatt"], correct: 1, explanation: "A hasi prést a köldök és a szegycsont alsó vége közötti területen kell végezni, befelé és felfelé irányuló mozdulattal." }
+                ]
+            },
+            {
+                scene: "Az autóbusz egyik utasa a kapaszkodónak esve fejsérülést szenvedett. Homlokán vérző seb.",
+                questions: [
+                    { question: "Melyik LÓG ki az ellátási sorból?", options: ["próbáljuk megnyugtatni", "leültetjük vagy lefektetjük", "direkt nyomást gyakorlunk a sebre", "ügyelünk, hogy nyakát ne mozgassa", "keressük az agyrázkódás tüneteit"], correct: 4, explanation: "Bár minden lépés fontos, az agyrázkódás tüneteinek keresése egy diagnosztikai lépés, míg a többi az azonnali beavatkozás és stabilizálás része." },
+                    { question: "Milyen kötést alkalmazna a sérülésre?", options: ["nyomókötés", "szorítókötés", "sapkakötés", "fedőkötés"], correct: 3, explanation: "Kisebb, nem artériás vérzés esetén a seb fertőzésektől való védelmére elegendő egy steril fedőkötés, miután a vérzést direkt nyomással elállítottuk." },
+                    { question: "Melyik NEM általános tünete az agyrázkódásnak?", options: ["szédülés", "hányinger", "nehézlégzés", "fejfájás, emlékezetkiesés"], correct: 2, explanation: "A nehézlégzés nem jellemző tünete az agyrázkódásnak. Inkább mellkasi sérülésre vagy légúti problémára utal." }
+                ]
+            },
+            {
+                scene: "Terepjáró gyalogost gázolt, a sérült a kocsi alá szorult.",
+                questions: [
+                    { question: "Melyik NEM tartozik a helyszínbiztosításhoz?", options: ["láthatósági mellény", "sziréna", "elakadásjelző háromszög", "vészvillogó"], correct: 1, explanation: "A sziréna a segélyhívó járművek jelzése, nem a laikus elsősegélynyújtó helyszínbiztosítási eszköze." },
+                    { question: "Mit javasol a sérültnek?", options: ["próbáljon minél előbb kimászni", "lehetőleg ne mozogjon"], correct: 1, explanation: "A beszorult sérült mozgatása súlyosbíthatja a rejtett sérüléseket (pl. gerinc-, medencetörés). A műszaki mentést szakemberre kell bízni." },
+                    { question: "Az alábbi sérülések közül melyik a legsúlyosabb, amire gázoláskor gondolna?", options: ["gerincsérülés", "alkartörés", "könyökzúzódás", "tenyérhorzsolás"], correct: 0, explanation: "Gázolás esetén a gerincsérülés a legveszélyesebb potenciális sérülés, mert bénulást vagy halált is okozhat." },
+                    { question: "Mit NEM szükséges jelezni a mentőhíváskor?", options: ["a sérültek számát", "a sérült gyógyszerérzékenységét", "a sérülések jellegét", "a műszaki mentés szükségességét"], correct: 1, explanation: "A gyógyszerérzékenység fontos orvosi információ, de a mentőhíváskor a helyszín, a sérültek száma, állapota és a műszaki mentés szükségessége a prioritás." }
+                ]
+            },
+            {
+                scene: "Szomszédja a zárt garázsban, járó motor mellett autót szerelt. Mozdulatlanul a kormányra borulva fekszik.",
+                questions: [
+                    { question: "Mi az első teendő?", options: ["mentőhívás", "a garázs átszellőztetése", "áramtalanítás"], correct: 1, explanation: "Az első a saját biztonságunk és a helyszín biztonságossá tétele. A zárt térben felgyülemlett szén-monoxid miatt azonnal szellőztetni kell, mielőtt belépnénk." },
+                    { question: "Milyen állapotban lehet a sérült? A biztonságot megteremtve a szabad levegőre viszik. Légzése megfelelő, de ingerekre nem reagál.", options: ["ájult", "eszméletlen", "halott"], correct: 1, explanation: "Az eszméletlenség az az állapot, amikor a beteg a külvilág ingereire nem reagál, de az életfunkciói (légzés, keringés) megvannak." },
+                    { question: "Miért veszélyes az előbbi állapot?", options: ["későn megkezdett újraélesztés", "az agyába nem jut elég vér", "hiányosak a reflexei, így fulladásveszélynek van kitéve"], correct: 2, explanation: "Eszméletlen állapotban a védőreflexek (pl. nyelés, köhögés) nem működnek, így a nyelv hátraeshet vagy a hányadék a légutakba kerülhet, fulladást okozva." },
+                    { question: "Mi okozhatja ebben az esetben ezt az állapotot?", options: ["keringési zavar", "alacsony vércukorszint", "szén-monoxid-mérgezés", "agyi érkatasztrófa"], correct: 2, explanation: "A zárt garázsban járó motor egyértelműen szén-monoxid-mérgezésre utal, ami oxigénhiányt és eszméletlenséget okoz." },
+                    { question: "Melyik NEM lenne általános tünete ennek az állapotnak, ha magánál lenne?", options: ["fejfájás", "hidegrázás", "hányinger, hányás", "izomgörcs"], correct: 1, explanation: "A szén-monoxid-mérgezés tünetei a fejfájás, szédülés, hányinger, zavartság. A hidegrázás nem jellemző." },
+                    { question: "Melyik NEM tartozik az ellátáshoz?", options: ["befújásos lélegeztetés", "stabil oldalfektetés", "légzésvizsgálat percenként", "mentőhívás"], correct: 0, explanation: "Befújásos lélegeztetésre csak akkor van szükség, ha a betegnek nincs, vagy nem kielégítő a légzése. Itt a légzés megfelelő volt." }
+                ]
+            },
+            {
+                scene: "Gépkocsi balesetes a sérült gépjárműben ül. Alkarja deformált, duzzadt, kisebb vérzés látható rajta.",
+                questions: [
+                    { question: "Kiemelné-e a gépkocsiból?", options: ["ha könnyen mozog, igen", "lehetőleg nem", "saját felelősségére, igen", "minél előbb"], correct: 1, explanation: "Amíg nincs közvetlen életveszély (pl. tűz), a sérültet nem mozgatjuk, mert a kiemeléssel súlyosbíthatjuk a rejtett sérüléseket (pl. gerinc)." },
+                    { question: "Hogyan csillapítaná a vérzést?", options: ["szorítókötéssel", "fedőkötéssel", "artériás nyomópont elnyomásával", "direkt nyomással"], correct: 3, explanation: "A vérzéscsillapítás első és leghatékonyabb módja a sebre gyakorolt közvetlen, direkt nyomás egy tiszta anyaggal." },
+                    { question: "Indokolt-e rögzíteni a sérült karját?", options: ["törés gyanúja miatt igen", "vérzés miatt nem"], correct: 0, explanation: "A deformitás és duzzanat egyértelműen törésre utal. A rögzítés csökkenti a fájdalmat és megakadályozza a további károsodást." },
+                    { question: "Melyik eszköz NEM szükséges a teljes ellátáshoz?", options: ["fertőtlenítőszer", "mull-lap, mullpólya", "háromszögletű kendő", "szorítókötés"], correct: 3, explanation: "Szorítókötést csak életveszélyes, más módon nem csillapítható vérzés esetén, végső eszközként alkalmazunk. Itt nem indokolt." }
+                ]
+            },
+            {
+                scene: "Gázolt sérült néhány percig mozdulatlanul fekszik, lassan magához tér, erős combfájdalomra panaszkodik.",
+                questions: [
+                    { question: "Szükséges-e potenciális gerincsérültnek tekinteni?", options: ["igen", "nem"], correct: 0, explanation: "Minden nagy energiájú baleset (mint a gázolás) és minden eszméletvesztés után a sérültet gerincsérültnek kell tekinteni a mentők kiérkezéséig." },
+                    { question: "Az előző válasznak megfelelően, hogyan folytatja az ellátást?", options: ["fejét minél előbb megfogom, tájékoztatom, hogy lehetőleg ne mozogjon", "ha nem panaszkodik szédülésre, óvatosan felültetem", "megkérem, hogy a betegvizsgálat alatt ne mozogjon"], correct: 0, explanation: "A legfontosabb a nyaki gerinc védelme, ezért a fejet két oldalról megtámasztva rögzíteni kell, és a sérültet megkérni, hogy ne mozogjon." },
+                    { question: "Melyik NEM tartozik a sérült ellátásához?", options: ["sérült lábát oldalról megtámasztom", "rugalmas pólyával összekötöm mindkét lábát", "óvom a kihűléstől", "további sérüléseket keresek"], correct: 1, explanation: "A két láb összekötése combcsonttörésnél nem szakszerű eljárás, mert a törött végek elmozdulhatnak. A sérült végtagot a talált helyzetben kell megtámasztani." }
+                ]
+            },
+            {
+                scene: "Bukósisakot viselő motoros elesett, 10-15 métert csúszott. A hátán fekszik.",
+                questions: [
+                    { question: "Mit tenne a helyszínbiztosítást követően?", options: ["teljes betegvizsgálatot végeznék", "mentőt hívnék", "megfognám a fejét, megkérném, hogy lehetőleg ne mozogjon", "ha nem szédül, óvatosan felültetném"], correct: 2, explanation: "Motorosbalesetnél az első és legfontosabb teendő a gerincsérülés megelőzése, ami a fej és a sisak együttes, mozdulatlan rögzítésével kezdődik." },
+                    { question: "Indokolt-e a sisak levétele?", options: ["lehetőség szerint nem", "igen"], correct: 0, explanation: "A sisakot laikusként nem szabad levenni, mert a levétel közben a nyaki gerinc sérülhet. A sisak levétele speciális technikát igényel." },
+                    { question: "Milyen esetben NEM indokolt a sisak levétele?", options: ["a sérültnek nincs légzése", "a sisak tele van hányadékkal", "a sérült eszméletlen", "a sérült magánál van, megfelelően kommunikál"], correct: 3, explanation: "Ha a sérült eszméleténél van, lélegzik és kommunikál, a sisak a helyén maradhat a mentők kiérkezéséig. A többi esetben a légútbiztosítás vagy újraélesztés miatt le kell venni." },
+                    { question: "Melyik NEM általános tünete a gerincsérülésnek?", options: ["szédülés, hányinger", "alsó végtag zsibbadása", "a sérült bevizelt", "lábait nem tudja mozgatni"], correct: 0, explanation: "A szédülés és hányinger inkább agyrázkódásra utal. A gerincsérülés jelei az idegpályák károsodásából fakadnak: zsibbadás, érzéskiesés, bénulás." }
+                ]
+            },
+            {
+                scene: "Gázolt személy az úttesten, hanyatt fekszik. Füléből és orrából vér szivárog.",
+                questions: [
+                    { question: "Mire utalnak ezek a tünetek?", options: ["koponyatörés", "orrcsont-törés", "magas vérnyomás", "nyaki gerinc sérülése"], correct: 0, explanation: "A fülből, orrból szivárgó világospiros, agyvízzel keveredett vér a koponyaalapi törés egyértelmű jele." },
+                    { question: "Milyen pozícióba fektetné?", options: ["enyhén emelt felsőtest", "félülő testhelyzet", "a gerincsérülés lehetősége miatt nem mozgatnám", "stabil oldalfekvésbe"], correct: 3, explanation: "Ha a sérült eszméletlen, de lélegzik, a légutak biztosítása a legfontosabb. Koponyaalapi törésnél a sérült oldali stabil oldalfekvés a helyes, hogy a vér és agyvíz szabadon tudjon ürülni." },
+                    { question: "Szükséges-e további sérüléseket keresni?", options: ["igen, minden esetben", "csak, ha panasz van", "nem, mindig a legsúlyosabbra koncentrálunk"], correct: 0, explanation: "Egy súlyos sérülés mellett is lehetnek más, életveszélyes állapotok (pl. belső vérzés). A teljes betegvizsgálat sosem maradhat el." }
+                ]
+            },
+            {
+                scene: "Általános ismeretek: Erős vérzés",
+                questions: [
+                    { question: "Melyik NEM tipikus tünete az erős vérzésnek?", options: ["bőséges vérzés", "gyengeségérzés", "fokozott aktivitás", "sápadtság"], correct: 2, explanation: "A jelentős vérveszteség gyengeséget, ájulásérzést okoz a szervezet oxigénhiánya miatt, nem pedig fokozott aktivitást." },
+                    { question: "Melyik állítás NEM igaz az erős vérzésre?", options: ["a sérült sokkos állapotba kerülhet", "jelentős vérvesztést okozhat", "a sérült végtag elszorítása nem indokolt", "mentőhívás csak sokkos állapot esetén indokolt"], correct: 3, explanation: "Minden erős, nehezen csillapítható vérzés esetén azonnal mentőt kell hívni, nem szabad megvárni a sokkos állapot kialakulását." },
+                    { question: "Milyen módszerrel csillapítható a leghatékonyabban az erős vérzés?", options: ["a sebre gyakorolt direkt nyomással", "a sérült testrész szív fölé emelésével", "szorítókötés alkalmazásával", "fertőtlenítéssel"], correct: 0, explanation: "A vérzés csillapításának első és leghatékonyabb lépése a sebre gyakorolt folyamatos, erős nyomás." },
+                    { question: "Állítsa sorba az ellátás lépéseit! 1. biztonság (gumikesztyű), 2. direkt nyomás, 3. mentőhívás", options: ["1, 2, 3", "2, 1, 3", "3, 1, 2", "1, 3, 2"], correct: 0, explanation: "A helyes sorrend: 1. Győződj meg a saját biztonságodról (gumikesztyű). 2. Kezdd meg a vérzés csillapítását direkt nyomással. 3. Hívj vagy hívass mentőt." },
+                    { question: "Melyik NEM tipikus tünete a kivérzéses sokknak?", options: ["hányinger, hányás", "sápadtság", "verejtékezés", "magas pulzusszám"], correct: 0, explanation: "Mind a négy tünet jellemző a kivérzéses sokkra. A hányinger a belső szervek csökkent vérellátása miatt alakul ki." },
+                    { question: "Milyen fektetés javasolt a kivérzéses sokk esetén?", options: ["félülő helyzet", "sokkfektetés", "stabil oldalfektetés", "vízszintes fektetés"], correct: 1, explanation: "Sokkfektetés (hanyatt fekvés, felemelt lábakkal) segít a vért a létfontosságú szervek (agy, szív, tüdő) felé irányítani." },
+                    { question: "Mire kell törekedni az ellátás során?", options: ["a sérült végtag elszorítását mielőbb elkezdjük", "gondoskodjunk a bő folyadékpótlásról", "ne érintkezzünk a bajbajutott vérével", "gyors, felületes ellátást nyújtsunk"], correct: 2, explanation: "A saját biztonságunk érdekében mindig kerülni kell a sérült vérével való közvetlen érintkezést, ezért elengedhetetlen a gumikesztyű használata." }
+                ]
+            },
+            {
+                scene: "Általános ismeretek: Eszméletlen beteg ellátása",
+                questions: [
+                    { question: "Egy bevásárlóközpont WC-jében földön, hasán fekvő embert talál. Mi az első teendő?", options: ["azonnal mentőt hív", "szól a biztonsági őrnek", "megrázza és megszólítja", "azonnal a hátára fordítja"], correct: 2, explanation: "Az első lépés mindig a beteg reakcióképességének felmérése: hangos megszólítás és vállainak óvatos megrázása." },
+                    { question: "A sérültet hátára fordíthatom...", options: ["...ha nincs gerincsérülésre utaló jel", "...mert az adott helyszínen nincs kizáró ok", "...mert csak úgy kezdhetem a betegvizsgálatot", "...ha a megrázás, megszólításra nem reagál"], correct: 3, explanation: "Ha a beteg nem reagál, a légzésvizsgálathoz és az esetleges újraélesztéshez hátára kell fordítani." },
+                    { question: "Hogyan végezzük a légzésvizsgálatot hátán fekvő sérülten?", options: ["fejét hátraszegjük, fülünket az orra elé tesszük, nézzük a mellkas mozgását", "fejét talált pozícióban hagyjuk...", "egyik kezünket az orra elé tesszük...", "oldalról figyeljük a mellkas mozgását"], correct: 0, explanation: "Ez a 'hármas érzékelés': LÁTOM a mellkas emelkedését, HALLOM a légvételt, ÉRZEM az arcomon a kiáramló levegőt. A fej hátraszegése biztosítja az átjárható légutakat." },
+                    { question: "Mennyi ideig végezzük a légzésvizsgálatot?", options: ["5 másodperc", "10 másodperc", "20 másodperc", "fél perc"], correct: 1, explanation: "A légzésvizsgálatot maximum 10 másodpercig végezzük, hogy ne veszítsünk értékes időt, de elegendő időt adjunk a légzőmozgások észlelésére." },
+                    { question: "Ennyi idő alatt (10 mp) hány légzőmozgást tekintünk elfogadhatónak?", options: ["1", "legalább 2", "3", "4"], correct: 1, explanation: "10 másodperc alatt legalább 2 normál légvételt kell észlelnünk ahhoz, hogy a légzést kielégítőnek tekintsük. Az egy, horkantó légvétel (agonális légzés) nem számít normálisnak." },
+                    { question: "Az új irányelvek miatt a pulzustapintás...", options: ["...a csuklón javasolt", "...a nyaki artérián javasolt", "...a szíven javasolt", "...a nagy hibaszázalék miatt laikusként elhagyható"], correct: 3, explanation: "Laikus elsősegélynyújtóknak nem javasolt a pulzus keresésével időt tölteni, mert nehéz és megbízhatatlan. A légzés megléte vagy hiánya a döntő." },
+                    { question: "Melyik NEM légútbiztosítási lehetőség?", options: ["fej hátra szegése, áll előre emelése", "a fej oldalra fordítása háton fekvő helyzetben", "stabil oldalfektetés"], correct: 1, explanation: "A fej oldalra fordítása háton fekve nem biztonságos, mert a nyelv ugyanúgy hátraeshet, és a hányadék is a légutakba kerülhet." },
+                    { question: "Eszméletlen, de kielégítően lélegző betegnél melyik a legcélszerűbb légútbiztosítás?", options: ["fej hátra szegése", "a fej oldalra fordítása", "stabil oldalfektetés"], correct: 2, explanation: "A stabil oldalfekvés a legbiztonságosabb pozíció, mert nyitva tartja a légutakat, és megakadályozza, hogy a nyelv vagy a hányadék fulladást okozzon." }
+                ]
+            },
+            {
+                scene: "Általános ismeretek: Légúti idegentest",
+                questions: [
+                    { question: "Mely korcsoportban a leggyakoribb a légúti idegentest miatti fuldoklás?", options: ["csecsemő és kisgyermek", "serdülő", "felnőtt"], correct: 0, explanation: "A kisgyermekek mindent a szájukba vesznek, és a nyelési reflexeik még fejletlenek, ezért ők a legveszélyeztetettebbek." },
+                    { question: "Melyik tünet NEM utal általában légúti idegentest kialakulására?", options: ["köhögés", "nehezített légvétel", "sápadt arc", "fuldoklás", "sípoló hang"], correct: 2, explanation: "Bár a sápadtság (majd elkékülés) következménye a fulladásnak, az elsődleges, specifikus jelek a köhögés, a kapkodó légzés és a sípoló hang." },
+                    { question: "Maximum hány háti ütés javasolt?", options: ["2", "3", "5"], correct: 2, explanation: "A protokoll szerint 5 erőteljes, a lapockák közé mért ütést kell alkalmazni." },
+                    { question: "Mi a teendő, ha a háti ütések nem voltak eredményesek?", options: ["köhögésre bíztatni", "hasi lökéseket kell alkalmazni", "újabb 5 háti ütés", "hívjunk mentőt"], correct: 1, explanation: "Ha az 5 háti ütés sikertelen, 5 hasi lökés (Heimlich-manőver) következik. A két módszert felváltva alkalmazzuk, amíg a beteg eszméleténél van." },
+                    { question: "Igaz vagy hamis? A hasi lökés pontos helye a bajbajutott köldöke és szegycsontja közti terület közepén van.", options: ["igaz", "hamis"], correct: 0, explanation: "Ez a helyes pozíció, mert itt lehet a leghatékonyabban nyomást gyakorolni a rekeszizomra, ami kipréseli a levegőt a tüdőből." },
+                    { question: "Mi a teendő, ha a légúti idegentesttől szenvedő bajbajutott eszméletét veszti?", options: ["folytatjuk a háti ütéseket", "folytatjuk a hasi prést", "újraélesztést kezdünk"], correct: 2, explanation: "Ha a fuldokló eszméletét veszti, az azt jelenti, hogy a keringése is leállt vagy hamarosan le fog. Azonnal meg kell kezdeni a mellkaskompressziókat (újraélesztést)." }
+                ]
+            }
+        ];
+
+        // --- STATE MANAGEMENT ---
+        let currentQuiz = [];
+        let currentQuestionIndex = 0;
+        let userAnswers = {}; // { 'scene_questionIndex': answerIndex }
+        let score = 0;
+        let totalScore = 0;
+        let userLevel = 1;
+        let streak = 0;
+        let wrongAnswers = []; // [ { sceneIndex, questionIndex } ]
+        let acquiredBadges = [];
+
+        // --- DOM ELEMENTS ---
+        const homeView = document.getElementById('home-view');
+        const quizView = document.getElementById('quiz-view');
+        const resultsView = document.getElementById('results-view');
+
+        const sceneButtonsContainer = document.getElementById('scene-buttons-container');
+        const startFullQuizBtn = document.getElementById('start-full-quiz-btn');
+        const practiceWrongBtn = document.getElementById('practice-wrong-btn');
+
+        const sceneText = document.getElementById('scene-text');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const resultsBtn = document.getElementById('results-btn');
+        const questionCounter = document.getElementById('question-counter');
+        const progressBarInner = document.getElementById('progress-bar-inner');
+        const feedbackText = document.getElementById('feedback-text');
+        const explanationBtn = document.getElementById('explanation-btn');
+        const explanationText = document.getElementById('explanation-text');
+        const streakCounter = document.getElementById('streak-counter');
+        const sceneSelector = document.getElementById('scene-selector');
+
+        const finalScore = document.getElementById('final-score');
+        const wrongAnswersList = document.getElementById('wrong-answers-list');
+        const backToHomeBtn = document.getElementById('back-to-home-btn');
+
+        const totalScoreDisplay = document.getElementById('total-score');
+        const userLevelDisplay = document.getElementById('user-level');
+        const badgesList = document.getElementById('badges-list');
+
+
+        // --- LOCAL STORAGE ---
+        function saveData() {
+            localStorage.setItem('bebimokus_totalScore', totalScore);
+            localStorage.setItem('bebimokus_userLevel', userLevel);
+            localStorage.setItem('bebimokus_wrongAnswers', JSON.stringify(wrongAnswers));
+            localStorage.setItem('bebimokus_acquiredBadges', JSON.stringify(acquiredBadges));
+        }
+
+        function loadData() {
+            totalScore = parseInt(localStorage.getItem('bebimokus_totalScore') || '0');
+            userLevel = parseInt(localStorage.getItem('bebimokus_userLevel') || '1');
+            const savedWrong = localStorage.getItem('bebimokus_wrongAnswers');
+            wrongAnswers = savedWrong ? JSON.parse(savedWrong) : [];
+            const savedBadges = localStorage.getItem('bebimokus_acquiredBadges');
+            acquiredBadges = savedBadges ? JSON.parse(savedBadges) : [];
+            updateStatsDisplay();
+        }
+
+        // --- INITIALIZATION ---
+        function init() {
+            loadData();
+            populateHome();
+            setupEventListeners();
+        }
+
+        function populateHome() {
+            sceneButtonsContainer.innerHTML = '';
+            quizData.forEach((scene, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'btn btn-secondary';
+                btn.textContent = scene.scene.split(',')[0]; // Shorten title
+                btn.onclick = () => startQuiz([index]);
+                sceneButtonsContainer.appendChild(btn);
+            });
+            
+            sceneSelector.innerHTML = '<option value="-1">Más szituációk...</option>';
+            quizData.forEach((scene, index) => {
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = scene.scene.split(',')[0];
+                sceneSelector.appendChild(option);
+            });
+
+            if (wrongAnswers.length > 0) {
+                practiceWrongBtn.classList.remove('hidden');
+            } else {
+                practiceWrongBtn.classList.add('hidden');
+            }
+        }
+        
+        function updateStatsDisplay() {
+            totalScoreDisplay.textContent = totalScore;
+            userLevelDisplay.textContent = userLevel;
+            
+            badgesList.innerHTML = '';
+            if (acquiredBadges.length > 0) {
+                acquiredBadges.forEach(badge => {
+                    const badgeEl = document.createElement('div');
+                    badgeEl.className = 'badge';
+                    badgeEl.textContent = badge;
+                    badgesList.appendChild(badgeEl);
+                });
+            } else {
+                badgesList.innerHTML = '<p class="text-slate-400">Még nincsenek jelvényeid.</p>';
+            }
+        }
+
+        // --- EVENT LISTENERS ---
+        function setupEventListeners() {
+            startFullQuizBtn.onclick = () => startQuiz(quizData.map((_, i) => i));
+            practiceWrongBtn.onclick = startWrongAnswersQuiz;
+            prevBtn.onclick = () => navigateQuestion(-1);
+            nextBtn.onclick = () => navigateQuestion(1);
+            resultsBtn.onclick = showResults;
+            backToHomeBtn.onclick = showHome;
+            explanationBtn.onclick = () => explanationText.classList.toggle('hidden');
+            sceneSelector.onchange = (e) => {
+                if(e.target.value != -1) {
+                    startQuiz([parseInt(e.target.value)]);
+                }
+            };
+        }
+
+        // --- QUIZ LOGIC ---
+        function startQuiz(sceneIndices) {
+            currentQuiz = [];
+            sceneIndices.forEach(sceneIndex => {
+                quizData[sceneIndex].questions.forEach((q, questionIndex) => {
+                    currentQuiz.push({ ...q, sceneIndex, originalQuestionIndex: questionIndex });
+                });
+            });
+
+            currentQuestionIndex = 0;
+            userAnswers = {};
+            score = 0;
+            streak = 0;
+            showView('quiz');
+            displayQuestion();
+        }
+        
+        function startWrongAnswersQuiz() {
+            if (wrongAnswers.length === 0) return;
+            
+            currentQuiz = wrongAnswers.map(wa => {
+                const questionData = quizData[wa.sceneIndex].questions[wa.questionIndex];
+                return { ...questionData, sceneIndex: wa.sceneIndex, originalQuestionIndex: wa.questionIndex, isWrongPractice: true };
+            });
+            
+            currentQuestionIndex = 0;
+            userAnswers = {};
+            score = 0;
+            streak = 0;
+            showView('quiz');
+            displayQuestion();
+        }
+
+        function displayQuestion() {
+            const q = currentQuiz[currentQuestionIndex];
+            const scene = quizData[q.sceneIndex];
+            
+            sceneText.textContent = scene.scene;
+            questionText.textContent = q.question;
+            optionsContainer.innerHTML = '';
+            
+            const userAnswerKey = `${q.sceneIndex}_${q.originalQuestionIndex}`;
+            const answered = userAnswers.hasOwnProperty(userAnswerKey);
+
+            q.options.forEach((option, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'btn option-btn w-full flex items-center gap-4';
+                btn.innerHTML = `<span class="flex-shrink-0 w-6 h-6 rounded-full border-2 border-slate-300 flex items-center justify-center font-bold text-slate-500">${String.fromCharCode(65 + index)}</span> <span class="flex-grow">${option}</span>`;
+                btn.onclick = () => selectAnswer(index);
+                optionsContainer.appendChild(btn);
+            });
+
+            updateProgressBar();
+            updateNavigation();
+            resetFeedback();
+
+            if (answered) {
+                showAnswerFeedback(userAnswers[userAnswerKey]);
+            }
+        }
+
+        function selectAnswer(selectedIndex) {
+            const q = currentQuiz[currentQuestionIndex];
+            const userAnswerKey = `${q.sceneIndex}_${q.originalQuestionIndex}`;
+            if (userAnswers.hasOwnProperty(userAnswerKey)) return; // Already answered
+
+            userAnswers[userAnswerKey] = {
+                selected: selectedIndex,
+                correct: q.correct
+            };
+
+            const isCorrect = selectedIndex === q.correct;
+            
+            if (isCorrect) {
+                score++;
+                totalScore += 10;
+                streak++;
+                if (streak > 0 && streak % 5 === 0) {
+                    totalScore += 50; // Bonus points
+                }
+                
+                if (q.isWrongPractice) {
+                    // Remove from wrong answers list if answered correctly
+                    wrongAnswers = wrongAnswers.filter(wa => 
+                        !(wa.sceneIndex === q.sceneIndex && wa.questionIndex === q.originalQuestionIndex)
+                    );
+                }
+            } else {
+                streak = 0;
+                const isAlreadyWrong = wrongAnswers.some(wa => wa.sceneIndex === q.sceneIndex && wa.questionIndex === q.originalQuestionIndex);
+                if (!isAlreadyWrong) {
+                    wrongAnswers.push({ sceneIndex: q.sceneIndex, questionIndex: q.originalQuestionIndex });
+                }
+            }
+            
+            updateStreakCounter();
+            showAnswerFeedback(userAnswers[userAnswerKey]);
+            saveData();
+            updateStatsDisplay();
+        }
+        
+        function showAnswerFeedback(answer) {
+            const q = currentQuiz[currentQuestionIndex];
+            const buttons = optionsContainer.querySelectorAll('button');
+            buttons.forEach((btn, index) => {
+                btn.disabled = true;
+                if (index === q.correct) {
+                    btn.classList.add('correct');
+                }
+                if (index === answer.selected && index !== q.correct) {
+                    btn.classList.add('incorrect');
+                }
+            });
+            
+            const isCorrect = answer.selected === answer.correct;
+            feedbackText.textContent = isCorrect ? "Ügyes Bébim😍" : "Nem baj, legközelebb menni fog😘";
+            feedbackText.className = isCorrect ? 'text-green-600' : 'text-red-600';
+            feedbackText.classList.add('text-xl', 'font-bold');
+
+            explanationBtn.classList.remove('hidden');
+            explanationText.textContent = q.explanation;
+            explanationText.classList.add('hidden'); // Initially hidden
+        }
+        
+        function resetFeedback() {
+            feedbackText.textContent = '';
+            explanationBtn.classList.add('hidden');
+            explanationText.classList.add('hidden');
+        }
+
+        function navigateQuestion(direction) {
+            currentQuestionIndex += direction;
+            displayQuestion();
+        }
+
+        function updateNavigation() {
+            prevBtn.classList.toggle('hidden', currentQuestionIndex === 0);
+            const isLastQuestion = currentQuestionIndex === currentQuiz.length - 1;
+            nextBtn.classList.toggle('hidden', isLastQuestion);
+            resultsBtn.classList.toggle('hidden', !isLastQuestion);
+            questionCounter.textContent = `Kérdés: ${currentQuestionIndex + 1} / ${currentQuiz.length}`;
+        }
+        
+        function updateProgressBar() {
+            const progress = ((currentQuestionIndex + 1) / currentQuiz.length) * 100;
+            progressBarInner.style.width = `${progress}%`;
+        }
+        
+        function updateStreakCounter() {
+            streakCounter.textContent = streak;
+        }
+
+        // --- RESULTS LOGIC ---
+        function showResults() {
+            finalScore.textContent = `Eredményed: ${score} / ${currentQuiz.length}`;
+            wrongAnswersList.innerHTML = '';
+            
+            const userWrongAnswersInThisQuiz = Object.keys(userAnswers)
+                .filter(key => userAnswers[key].selected !== userAnswers[key].correct)
+                .map(key => {
+                    const [sceneIndex, questionIndex] = key.split('_').map(Number);
+                    return { sceneIndex, questionIndex };
+                });
+
+            if (userWrongAnswersInThisQuiz.length === 0) {
+                wrongAnswersList.innerHTML = '<p class="text-center text-green-600 font-semibold">Hibátlan munka! Mindenre helyesen válaszoltál. 🎉</p>';
+            } else {
+                const groupedWrongAnswers = {};
+                userWrongAnswersInThisQuiz.forEach(wa => {
+                    if (!groupedWrongAnswers[wa.sceneIndex]) {
+                        groupedWrongAnswers[wa.sceneIndex] = [];
+                    }
+                    groupedWrongAnswers[wa.sceneIndex].push(wa.questionIndex);
+                });
+
+                for (const sceneIndex in groupedWrongAnswers) {
+                    const scene = quizData[sceneIndex];
+                    const sceneDiv = document.createElement('div');
+                    sceneDiv.className = 'p-4 bg-slate-50 rounded-lg';
+                    
+                    const sceneTitle = document.createElement('h4');
+                    sceneTitle.className = 'text-lg font-bold text-slate-700 mb-3';
+                    sceneTitle.textContent = scene.scene;
+                    sceneDiv.appendChild(sceneTitle);
+
+                    groupedWrongAnswers[sceneIndex].forEach(qIndex => {
+                        const q = scene.questions[qIndex];
+                        const questionDiv = document.createElement('div');
+                        questionDiv.className = 'mb-4';
+                        questionDiv.innerHTML = `
+                            <p class="font-semibold text-slate-800">${q.question}</p>
+                            <p class="text-green-700"><span class="font-bold">Helyes válasz:</span> ${q.options[q.correct]}</p>
+                            <p class="text-sm text-slate-500 mt-1"><span class="font-bold">Magyarázat:</span> ${q.explanation}</p>
+                        `;
+                        sceneDiv.appendChild(questionDiv);
+                    });
+                    wrongAnswersList.appendChild(sceneDiv);
+                }
+            }
+
+            checkBadges();
+            showView('results');
+        }
+        
+        function checkBadges() {
+            // Kezdő Mentős
+            if (totalScore >= 100 && !acquiredBadges.includes('🏆 Kezdő Mentős')) {
+                acquiredBadges.push('🏆 Kezdő Mentős');
+            }
+            
+            // Vérzéscsillapító Mester
+            const kaszasSceneIndex = 0;
+            const csukloSceneIndex = 5;
+            if (isScenePerfect(kaszasSceneIndex) || isScenePerfect(csukloSceneIndex)) {
+                 if (!acquiredBadges.includes('⚕️ Vérzéscsillapító Mester')) {
+                    acquiredBadges.push('⚕️ Vérzéscsillapító Mester');
+                 }
+            }
+            
+            // Agyrázkódás Szakértő
+            const bicikliSceneIndex = 3;
+            if (isScenePerfect(bicikliSceneIndex)) {
+                 if (!acquiredBadges.includes('🧠 Agyrázkódás Szakértő')) {
+                    acquiredBadges.push('🧠 Agyrázkódás Szakértő');
+                 }
+            }
+
+            saveData();
+        }
+        
+        function isScenePerfect(sceneIndex) {
+            const sceneQuestions = currentQuiz.filter(q => q.sceneIndex === sceneIndex);
+            if (sceneQuestions.length === 0) return false; // Scene was not in this quiz
+            
+            return sceneQuestions.every(q => {
+                const key = `${q.sceneIndex}_${q.originalQuestionIndex}`;
+                return userAnswers[key] && userAnswers[key].selected === userAnswers[key].correct;
+            });
+        }
+
+        // --- VIEW MANAGEMENT ---
+        function showView(viewName) {
+            homeView.classList.add('hidden');
+            quizView.classList.add('hidden');
+            resultsView.classList.add('hidden');
+
+            document.getElementById(`${viewName}-view`).classList.remove('hidden');
+        }
+        
+        function showHome() {
+            loadData();
+            populateHome();
+            showView('home');
+        }
+
+        // --- START THE APP ---
+        init();
+    });
+    </script>
+</body>
+</html>
