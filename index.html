@@ -126,12 +126,7 @@
         <!-- Quiz View -->
         <div id="quiz-view" class="hidden">
             <div class="flex justify-between items-center mb-4">
-                 <div class="relative">
-                    <select id="scene-selector" class="bg-white border-2 border-slate-300 rounded-lg p-2 font-semibold text-slate-600 appearance-none pr-8">
-                        <!-- Options will be inserted here -->
-                    </select>
-                    <svg class="w-5 h-5 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>
-                </div>
+        
                 <div class="flex items-center gap-2 text-lg font-bold text-orange-500">
                     <span id="streak-icon">🔥</span>
                     <span id="streak-counter">0</span>
@@ -384,7 +379,6 @@
         const explanationBtn = document.getElementById('explanation-btn');
         const explanationText = document.getElementById('explanation-text');
         const streakCounter = document.getElementById('streak-counter');
-        const sceneSelector = document.getElementById('scene-selector');
 
         const finalScore = document.getElementById('final-score');
         const wrongAnswersList = document.getElementById('wrong-answers-list');
@@ -430,13 +424,6 @@
                 sceneButtonsContainer.appendChild(btn);
             });
             
-            sceneSelector.innerHTML = '<option value="-1">Más szituációk...</option>';
-            quizData.forEach((scene, index) => {
-                const option = document.createElement('option');
-                option.value = index;
-                option.textContent = scene.scene.split(',')[0];
-                sceneSelector.appendChild(option);
-            });
 
             if (wrongAnswers.length > 0) {
                 practiceWrongBtn.classList.remove('hidden');
@@ -471,11 +458,7 @@
             resultsBtn.onclick = showResults;
             backToHomeBtn.onclick = showHome;
             explanationBtn.onclick = () => explanationText.classList.toggle('hidden');
-            sceneSelector.onchange = (e) => {
-                if(e.target.value != -1) {
-                    startQuiz([parseInt(e.target.value)]);
-                }
-            };
+            
         }
 
         // --- QUIZ LOGIC ---
